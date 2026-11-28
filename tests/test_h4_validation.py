@@ -1,4 +1,5 @@
-""" This file is test-only; don't import it in student_agent.py.
+"""
+This file is test-only; don't import it in student_agent.py.
 Run from the root with: python -m unittest discover -s tests -p 'test_h4_validation.py' -v
 """
 
@@ -9,9 +10,10 @@ import unittest
 import numpy as np
 from helpers import top_view, new_game, get_valid_moves, execute_move, copy_state, check_winner
 
+
 MODULE_NAME = "evaluation.test_board"
-H4_FUNCTION = "evaluateLine_Size_Reserve_Coverable"
-H3_FUNCTION = "evaluateLine_Size_Reserve"
+H4_FUNCTION = "evaluate_line_size_reserve_coverability"
+H3_FUNCTION = "evaluate_line_size_reserve"
 
 
 class H4Validation(unittest.TestCase):
@@ -176,8 +178,7 @@ class H4Validation(unittest.TestCase):
         b[0, 0, 2] = 1
         self.reserves[1] = [2, 2, 2]
         self.reserves[2] = [2, 2, 2]
-        self.assertNotEqual(self.score(a), self.score(b),
-                            "H4 may still reference the module's global BOARD")
+        self.assertNotEqual(self.score(a), self.score(b),"H4 may still reference the module's global BOARD")
 
     def test_19_isolated_reference_board_unchanged(self): #Tests should not alter the module's global example board.
         ref = self.module.BOARD.copy()

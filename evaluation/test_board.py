@@ -22,17 +22,8 @@ RESERVES[1] = [2, 2, 2]
 RESERVES[2] = [1, 3, 2]
 
 
-#Displaying piece sizes and owners
-owners, sizes = top_view(BOARD)
-print("Visible owners:")
-print(owners)
-
-print("\nVisible sizes:")
-print(sizes)
-
-
 #H1:Giving weight to pieces on possible winning lines. Evaluate assumes non-terminal states only
-def evaluateLine(board, reserves, player, opponent): #Uncontested version
+def evaluate_line(board, reserves, player, opponent): #Uncontested version
     owners, sizes = top_view(board)
     score = 0
 
@@ -53,12 +44,9 @@ def evaluateLine(board, reserves, player, opponent): #Uncontested version
 
     return score
 
-print("\nEvaluation for Blue:", evaluateLine(BOARD, None, 1, 2))
-print("Evaluation for Brown:", evaluateLine(BOARD, None, 2, 1))
-
 
 #H2: Giving weight to lines and size of piece
-def evaluateLinesandSize(board, reserves, player, opponent):
+def evaluate_line_size(board, reserves, player, opponent):
     owners, sizes = top_view(board)
     score = 0
 
@@ -92,12 +80,9 @@ def evaluateLinesandSize(board, reserves, player, opponent):
 
     return score
 
-print("\nEvaluation for Blue:", evaluateLinesandSize(BOARD, None, 1, 2))
-print("Evaluation for Brown:", evaluateLinesandSize(BOARD, None, 2, 1))
 
-
-#H3: Giving weight to lines and size of piece
-def evaluateLine_Size_Reserve(board, reserves, player, opponent):
+#H3: Giving weight to lines, size of piece and opponent's reserve
+def evaluate_line_size_reserve(board, reserves, player, opponent):
     owners, sizes = top_view(board)
     score = 0
 
@@ -138,19 +123,16 @@ def evaluateLine_Size_Reserve(board, reserves, player, opponent):
 
     return score
 
-print("\nEvaluation for Blue:", evaluateLine_Size_Reserve(BOARD, RESERVES, 1, 2))
-print("Evaluation for Brown:", evaluateLine_Size_Reserve(BOARD, RESERVES, 2, 1))
-
 
 #H4:Covering potential from opponent's reserves
-def coverable_by_Reserve(size, reserves, opponent):
+def can_be_covered(size, reserves, opponent):
     for bigger_size in range(size+1, 3):
         if reserves[opponent, bigger_size] > 0:
             return True
 
     return False
 
-def evaluateLine_Size_Reserve_Coverable(board, reserves, player, opponent):
+def evaluate_line_size_reserve_coverability(board, reserves, player, opponent):
     owners, sizes = top_view(board)
     score = 0
 
@@ -196,15 +178,37 @@ def evaluateLine_Size_Reserve_Coverable(board, reserves, player, opponent):
             size = sizes[r, c]
 
             if owner == player:
-                if coverable_by_Reserve(size, reserves, opponent):
+                if can_be_covered(size, reserves, opponent):
                     score -= VULNERABILITY_WEIGHTS[size]
 
             elif owner == opponent:
-                if coverable_by_Reserve(size, reserves, player):
+                if can_be_covered(size, reserves, player):
                     score += VULNERABILITY_WEIGHTS[size]
 
     return score
 
-print("\nEvaluation for Blue:", evaluateLine_Size_Reserve_Coverable(BOARD, RESERVES, 1, 2))
-print("Evaluation for Brown:", evaluateLine_Size_Reserve_Coverable(BOARD, RESERVES, 2, 1))
 
+if __name__ == '__main__':
+    # Displaying piece sizes and owners
+    owners, sizes = top_view(BOARD)
+    print("Visible owners:")
+    print(owners)
+
+    print("\nVisible sizes:")
+    print(sizes)
+
+    #H1
+    print("\nEvaluation for Blue:", evaluate_line(BOARD, None, 1, 2))
+    print("Evaluation for Brown:", evaluate_line(BOARD, None, 2, 1))
+
+    #H2
+    print("\nEvaluation for Blue:", evaluate_line_size(BOARD, None, 1, 2))
+    print("Evaluation for Brown:", evaluate_line_size(BOARD, None, 2, 1))
+
+    #H3
+    print("\nEvaluation for Blue:", evaluate_line_size_reserve(BOARD, RESERVES, 1, 2))
+    print("Evaluation for Brown:", evaluate_line_size_reserve(BOARD, RESERVES, 2, 1))
+
+    #H4
+    print("\nEvaluation for Blue:", evaluate_line_size_reserve_coverability(BOARD, RESERVES, 1, 2))
+    print("Evaluation for Brown:", evaluate_line_size_reserve_coverability(BOARD, RESERVES, 2, 1))

@@ -10,9 +10,9 @@ import time
 import random
 from helpers import LINES
 
-VERSION = 3
+VERSION = 4
 MAX_DEPTH = 2
-TIME_LIMIT = 1.6
+TIME_LIMIT = 1.3
 WIN_VAL = 1000000
 
 
@@ -67,7 +67,7 @@ def score_lines(owners, player, opponent):
     points = [0, 2, 4, 16]
     total = 0
 
-    for line in LINES[4]:
+    for line in LINES[WIN_LENGTH]:
         has_obstacle = False
         my_count = 0
         opp_count = 0
@@ -170,6 +170,8 @@ class StudentAgent(Agent):
 
         self.end_time = 0.0
         self.timed_out = False
+        self.calls = 0
+        self.ply = 0
 
 
 
@@ -177,6 +179,15 @@ class StudentAgent(Agent):
     def step(self, board, reserves, player, opponent):
         self.end_time = time.perf_counter() + TIME_LIMIT
         self.timed_out = False
+        self.ply = 2 * self.calls + player - 1
+        self.calls += 1
+
+        if VERSION >= 4:
+            chosen = self.iterative_deepening(board, reserves, player)
+            if chosen is not None:
+                return chosen
+            return random_move(board, reserves, player)
+
 
         win_move, safe_list, all_moves = find_safe_and_winning_moves(board, reserves, player, self.end_time)
 
@@ -234,7 +245,7 @@ class StudentAgent(Agent):
                 return None
 
             next_b, next_r = simulate_move(board, reserves, player, move)
-            score = self.minimax(next_b, next_r, opponent, player, 1, player)
+            score = self.minimax(next_b, next_r, opponent, player, 1, player, self.ply + 1)
 
             if self.timed_out:
                 return None
@@ -246,7 +257,7 @@ class StudentAgent(Agent):
         return best_move
 
 
-    def minimax(self, board, reserves, curr_player, prev_player, depth, my_player):
+    def minimax(self, board, reserves, curr_player, prev_player, depth, my_player, ply):
         if time.perf_counter() > self.end_time:
             self.timed_out = True
             return 0
@@ -257,6 +268,9 @@ class StudentAgent(Agent):
                 return WIN_VAL
             else:
                 return -WIN_VAL
+
+        if ply >= MAX_PLIES:
+            return 0
 
         if depth >= MAX_DEPTH:
             return evaluate_board(board, reserves, my_player)
@@ -274,7 +288,7 @@ class StudentAgent(Agent):
             best_val = -9999999
             for move in moves:
                 next_b, next_r = simulate_move(board, reserves, curr_player, move)
-                val = self.minimax(next_b, next_r, next_player, curr_player, depth + 1, my_player)
+                val = self.minimax(next_b, next_r, next_player, curr_player, depth + 1, my_player, ply + 1)
 
                 if self.timed_out:
                     return 0
@@ -288,7 +302,7 @@ class StudentAgent(Agent):
             best_val = 9999999
             for move in moves:
                 next_b, next_r = simulate_move(board, reserves, curr_player, move)
-                val = self.minimax(next_b, next_r, next_player, curr_player, depth + 1, my_player)
+                val = self.minimax(next_b, next_r, next_player, curr_player, depth + 1, my_player, ply + 1)
 
                 if self.timed_out:
                     return 0
@@ -297,3 +311,121 @@ class StudentAgent(Agent):
                     best_val = val
 
             return best_val
+
+
+
+    # V4: alpha-beta with iterative deepening
+
+    def iterative_deepening(self, board, reserves, player):
+        moves = get_valid_moves(board, reserves, player)
+        if len(moves) == 0:
+            return None
+
+        best = moves[0]
+        max_possible_depth = MAX_PLIES - self.ply
+
+        for depth in range(1, max_possible_depth + 1):
+            self.timed_out = False
+            move, score = self.search_root(board, reserves, player, moves, depth)
+
+            if self.timed_out:
+                break
+
+            best = move
+
+            if abs(score) >= WIN_VAL - MAX_PLIES:
+                break
+
+        return best
+
+
+    def search_root(self, board, reserves, player, moves, depth):
+        opponent = get_other_player(player)
+        alpha = -9999999
+        beta = 9999999
+        best = None
+
+        for move in moves:
+            b, r = simulate_move(board, reserves, player, move)
+            val = self.ab_value(b, r, opponent, alpha, beta, depth - 1, player, self.ply + 1)
+
+            if self.timed_out:
+                return None, 0
+
+            if best is None or val > alpha:
+                alpha = val
+                best = move
+
+        return best, alpha
+
+
+    def ab_value(self, board, reserves, to_move, alpha, beta, depth, me, ply):
+        if time.perf_counter() > self.end_time:
+            self.timed_out = True
+            return 0
+
+        prev_player = get_other_player(to_move)
+        winner = check_winner(board, prev_player)
+
+        if winner != 0:
+            win_score = WIN_VAL - (ply - self.ply)
+            if winner == me:
+                return win_score
+            else:
+                return -win_score
+
+        if ply >= MAX_PLIES:
+            return 0
+
+        if depth == 0:
+            return evaluate_board(board, reserves, me)
+
+        moves = get_valid_moves(board, reserves, to_move)
+        if len(moves) == 0:
+            if to_move == me:
+                return -WIN_VAL
+            else:
+                return WIN_VAL
+
+        if to_move == me:
+            return self.max_value(board, reserves, to_move, moves, alpha, beta, depth, me, ply)
+        else:
+            return self.min_value(board, reserves, to_move, moves, alpha, beta, depth, me, ply)
+
+
+    def max_value(self, board, reserves, to_move, moves, alpha, beta, depth, me, ply):
+        next_player = get_other_player(to_move)
+
+        for move in moves:
+            b, r = simulate_move(board, reserves, to_move, move)
+            val = self.ab_value(b, r, next_player, alpha, beta, depth - 1, me, ply + 1)
+
+            if val > alpha:
+                alpha = val
+
+            if self.timed_out:
+                return 0
+
+            if alpha >= beta:
+                return beta
+
+        return alpha
+
+
+    def min_value(self, board, reserves, to_move, moves, alpha, beta, depth, me, ply):
+        next_player = get_other_player(to_move)
+
+        for move in moves:
+            b, r = simulate_move(board, reserves, to_move, move)
+            val = self.ab_value(b, r, next_player, alpha, beta, depth - 1, me, ply + 1)
+
+            if val < beta:
+                beta = val
+
+            if self.timed_out:
+                return 0
+
+            if alpha >= beta:
+                return alpha
+
+        return beta

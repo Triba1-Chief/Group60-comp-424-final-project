@@ -8,9 +8,9 @@ import numpy as np
 import time
 
 import random
-from helpers import LINES
+from helpers import LINES, state_key
 
-VERSION = 4
+VERSION = 5
 MAX_DEPTH = 2
 TIME_LIMIT = 1.3
 WIN_VAL = 1000000
@@ -159,6 +159,72 @@ def evaluate_board(board, reserves, player):
     return s1 + s2 + s3 + s4
 
 
+# V5: move ordering
+
+MAX_ORDERING_CACHE = 2048 #Keep the optional cache bounded to avoid unbounded memory growth.
+
+
+def order_moves(board, reserves, player, opponent, evaluate_fn, cache=None):
+    """
+    Return all legal moves in best-first order from `player`'s perspective.
+
+    Priority:
+      1. Moves that win immediately.
+      2. Non-terminal moves (sorted by the evaluation of their successor).
+      3. Moves that immediately lose (uncovering an opponent line etc).
+
+    `evaluate_fn` is a callable taking (board, reserves, player, opponent).
+    `cache` is an optional dictionary owned by the caller. Cache keys include the complete state and
+    the identity of the evaluator.
+
+    The ordering is deterministic for a fixed state, rule configuration, and evaluator.
+    Ties preserve the framework's original legal-move order.
+
+    The function does not alter the original board or reserves.
+    """
+    #Check for legal players
+    if player not in (1, 2) or opponent != 3 - player:
+        raise ValueError("player/opponent must be distinct player IDs 1 and 2")
+
+    # The rule flags are fixed for each game. If changing flags during experiments, use a fresh cache.
+    key = (id(evaluate_fn), state_key(board, reserves, player))
+    if cache is not None and key in cache:
+        return list(cache[key])
+
+    scored = []
+    for move in get_valid_moves(board, reserves, player):
+        next_board, next_reserves = copy_state(board, reserves)
+        execute_move(next_board, next_reserves, player, move)
+        winner = check_winner(next_board, player)
+
+        if winner == player:
+            category, heuristic = 2, 0.0
+        elif winner == opponent:
+            category, heuristic = 0, 0.0
+        else:
+            category = 1
+            heuristic = float(evaluate_fn(next_board, next_reserves, player, opponent))
+
+        scored.append((category, heuristic, move))
+
+    # Python's sort is stable: equal scores keep get_valid_moves() order.
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    ordered = [move for _, _, move in scored]
+
+    #Caching portion
+    if cache is not None:
+        if len(cache) >= MAX_ORDERING_CACHE:
+            del cache[next(iter(cache))]
+        cache[key] = tuple(ordered)
+
+    return ordered
+
+
+
+def ordering_score(board, reserves, player, opponent):
+    score = evaluate_board(board, reserves, player)
+    return score
+
 
 @register_agent("student_agent")          # do not change this string
 class StudentAgent(Agent):
@@ -172,6 +238,7 @@ class StudentAgent(Agent):
         self.timed_out = False
         self.calls = 0
         self.ply = 0
+        self.order_cache = {}
 
 
 
@@ -317,7 +384,7 @@ class StudentAgent(Agent):
     # V4: alpha-beta with iterative deepening
 
     def iterative_deepening(self, board, reserves, player):
-        moves = get_valid_moves(board, reserves, player)
+        moves = self.get_moves(board, reserves, player, 0, True)
         if len(moves) == 0:
             return None
 
@@ -332,6 +399,13 @@ class StudentAgent(Agent):
                 break
 
             best = move
+
+            if VERSION >= 5:
+                new_order = [best]
+                for m in moves:
+                    if m != best:
+                        new_order.append(m)
+                moves = new_order
 
             if abs(score) >= WIN_VAL - MAX_PLIES:
                 break
@@ -380,7 +454,7 @@ class StudentAgent(Agent):
         if depth == 0:
             return evaluate_board(board, reserves, me)
 
-        moves = get_valid_moves(board, reserves, to_move)
+        moves = self.get_moves(board, reserves, to_move, depth, False)
         if len(moves) == 0:
             if to_move == me:
                 return -WIN_VAL
@@ -429,3 +503,16 @@ class StudentAgent(Agent):
                 return alpha
 
         return beta
+
+
+    # V5: move ordering
+
+    def get_moves(self, board, reserves, to_move, depth, is_root):
+        if VERSION < 5:
+            return get_valid_moves(board, reserves, to_move)
+
+        if is_root or depth >= 2:
+            opponent = get_other_player(to_move)
+            return order_moves(board, reserves, to_move, opponent, ordering_score, self.order_cache)
+        else:
+            return get_valid_moves(board, reserves, to_move)

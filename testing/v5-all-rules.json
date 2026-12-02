@@ -1,0 +1,324 @@
+{
+  "path": "/mnt/c/Users/mafer/Documents/COMP424/Group60-comp-424-final-project/agents/student_agent.py",
+  "verdict": "PASS",
+  "warnings": 0,
+  "findings": [
+    {
+      "level": "PASS",
+      "message": "file name / size / encoding",
+      "line": null,
+      "detail": []
+    },
+    {
+      "level": "PASS",
+      "message": "syntax",
+      "line": null,
+      "detail": []
+    },
+    {
+      "level": "PASS",
+      "message": "imports: agents.agent, store, helpers, constants, numpy, time, random",
+      "line": null,
+      "detail": []
+    },
+    {
+      "level": "PASS",
+      "message": "registration: class StudentAgent registered as \"student_agent\"",
+      "line": null,
+      "detail": []
+    },
+    {
+      "level": "PASS",
+      "message": "step(self, board, reserves, player, opponent)",
+      "line": null,
+      "detail": []
+    },
+    {
+      "level": "PASS",
+      "message": "module level: only imports, constants and definitions",
+      "line": null,
+      "detail": []
+    },
+    {
+      "level": "PASS",
+      "message": "sandbox load: init_time 0.00 s, rss 42.8 MB",
+      "line": null,
+      "detail": []
+    },
+    {
+      "level": "PASS",
+      "message": "4 games vs random_agent (allow_moves=True, win_length=3): W4 D0 L0 | max step 1.30 s | strikes 0 | forfeits 0",
+      "line": null,
+      "detail": []
+    },
+    {
+      "level": "PASS",
+      "message": "sandbox load: init_time 0.00 s, rss 42.8 MB",
+      "line": null,
+      "detail": []
+    },
+    {
+      "level": "PASS",
+      "message": "4 games vs random_agent (allow_moves=True, win_length=4): W4 D0 L0 | max step 1.31 s | strikes 0 | forfeits 0",
+      "line": null,
+      "detail": []
+    },
+    {
+      "level": "PASS",
+      "message": "sandbox load: init_time 0.00 s, rss 42.8 MB",
+      "line": null,
+      "detail": []
+    },
+    {
+      "level": "PASS",
+      "message": "4 games vs random_agent (allow_moves=False, win_length=3): W4 D0 L0 | max step 1.30 s | strikes 0 | forfeits 0",
+      "line": null,
+      "detail": []
+    },
+    {
+      "level": "PASS",
+      "message": "sandbox load: init_time 0.00 s, rss 42.8 MB",
+      "line": null,
+      "detail": []
+    },
+    {
+      "level": "PASS",
+      "message": "4 games vs random_agent (allow_moves=False, win_length=4): W4 D0 L0 | max step 1.31 s | strikes 0 | forfeits 0",
+      "line": null,
+      "detail": []
+    }
+  ],
+  "dynamic": [
+    {
+      "rules": {
+        "allow_moves": true,
+        "win_length": 3
+      },
+      "games": [
+        {
+          "seed": 0,
+          "seat": 1,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 5,
+          "strikes": 0,
+          "log_bytes": 0
+        },
+        {
+          "seed": 0,
+          "seat": 2,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 6,
+          "strikes": 0,
+          "log_bytes": 0
+        },
+        {
+          "seed": 1,
+          "seat": 1,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 5,
+          "strikes": 0,
+          "log_bytes": 0
+        },
+        {
+          "seed": 1,
+          "seat": 2,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 6,
+          "strikes": 0,
+          "log_bytes": 0
+        }
+      ],
+      "W": 4,
+      "D": 0,
+      "L": 0,
+      "max_step": 1.300632,
+      "strikes": {},
+      "notes": {},
+      "forfeits": 0,
+      "passes": 0,
+      "init_time": 5.080000846646726e-06,
+      "max_rss_mb": 42.8,
+      "load_error": null,
+      "examples": {},
+      "mean_step": 0.8712712500000003
+    },
+    {
+      "rules": {
+        "allow_moves": true,
+        "win_length": 4
+      },
+      "games": [
+        {
+          "seed": 0,
+          "seat": 1,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 15,
+          "strikes": 0,
+          "log_bytes": 0
+        },
+        {
+          "seed": 0,
+          "seat": 2,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 12,
+          "strikes": 0,
+          "log_bytes": 0
+        },
+        {
+          "seed": 1,
+          "seat": 1,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 9,
+          "strikes": 0,
+          "log_bytes": 0
+        },
+        {
+          "seed": 1,
+          "seat": 2,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 10,
+          "strikes": 0,
+          "log_bytes": 0
+        }
+      ],
+      "W": 4,
+      "D": 0,
+      "L": 0,
+      "max_step": 1.308142,
+      "strikes": {},
+      "notes": {},
+      "forfeits": 0,
+      "passes": 0,
+      "init_time": 7.284001185325906e-06,
+      "max_rss_mb": 42.8,
+      "load_error": null,
+      "examples": {},
+      "mean_step": 1.08754875
+    },
+    {
+      "rules": {
+        "allow_moves": false,
+        "win_length": 3
+      },
+      "games": [
+        {
+          "seed": 0,
+          "seat": 1,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 5,
+          "strikes": 0,
+          "log_bytes": 0
+        },
+        {
+          "seed": 0,
+          "seat": 2,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 6,
+          "strikes": 0,
+          "log_bytes": 0
+        },
+        {
+          "seed": 1,
+          "seat": 1,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 5,
+          "strikes": 0,
+          "log_bytes": 0
+        },
+        {
+          "seed": 1,
+          "seat": 2,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 6,
+          "strikes": 0,
+          "log_bytes": 0
+        }
+      ],
+      "W": 4,
+      "D": 0,
+      "L": 0,
+      "max_step": 1.304124,
+      "strikes": {},
+      "notes": {},
+      "forfeits": 0,
+      "passes": 0,
+      "init_time": 5.481000698637217e-06,
+      "max_rss_mb": 42.8,
+      "load_error": null,
+      "examples": {},
+      "mean_step": 0.7155807499999999
+    },
+    {
+      "rules": {
+        "allow_moves": false,
+        "win_length": 4
+      },
+      "games": [
+        {
+          "seed": 0,
+          "seat": 1,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 9,
+          "strikes": 0,
+          "log_bytes": 0
+        },
+        {
+          "seed": 0,
+          "seat": 2,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 10,
+          "strikes": 0,
+          "log_bytes": 0
+        },
+        {
+          "seed": 1,
+          "seat": 1,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 11,
+          "strikes": 0,
+          "log_bytes": 0
+        },
+        {
+          "seed": 1,
+          "seat": 2,
+          "outcome": "W",
+          "reason": "line",
+          "plies": 14,
+          "strikes": 0,
+          "log_bytes": 0
+        }
+      ],
+      "W": 4,
+      "D": 0,
+      "L": 0,
+      "max_step": 1.305522,
+      "strikes": {},
+      "notes": {},
+      "forfeits": 0,
+      "passes": 0,
+      "init_time": 5.229001544648781e-06,
+      "max_rss_mb": 42.8,
+      "load_error": null,
+      "examples": {},
+      "mean_step": 1.0077090869565217
+    }
+  ],
+  "class_name": "StudentAgent",
+  "python": "3.11.18",
+  "numpy": "1.26.4"
+}

@@ -10,7 +10,7 @@ import time
 import random
 from helpers import LINES, state_key
 
-VERSION = 4
+VERSION = 5
 MAX_DEPTH = 2
 TIME_LIMIT = 1.3
 WIN_VAL = 1000000

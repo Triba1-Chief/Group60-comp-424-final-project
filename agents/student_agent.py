@@ -1,16 +1,22 @@
 """Student agent: edit ONLY this file."""
-from agents.agent import Agent
-from store import register_agent
-from helpers import (Move, get_valid_moves, execute_move, check_winner,
-                     check_endgame, random_move, copy_state, top_view)
-from constants import *
-import numpy as np
 import time
 
-from helpers import LINES, state_key
+from agents.agent import Agent
+from store import register_agent
+from constants import *
+from helpers import (get_valid_moves, execute_move, check_winner, random_move, copy_state, top_view, LINES, state_key)
 
+
+# Search configuration
 TIME_LIMIT = 1.3
 WIN_VAL = 1000000
+MAX_ORDERING_CACHE = 2048 # Max number of cached move orderings
+
+#Heuristic eval weights
+LINE_WEIGHTS = (0, 2, 4, 16)
+SIZE_WEIGHTS = (0, 3, 6)
+RESERVE_WEIGHTS = (0, 4, 8)
+VULNERABILITY_WEIGHTS = (2, 3, 0)
 
 
 def get_other_player(player):
@@ -25,8 +31,8 @@ def simulate_move(board, reserves, player, move):
     return new_board, new_reserves
 
 
+### Heuristic evaluation section:
 def score_lines(owners, player, opponent):
-    points = [0, 2, 4, 16]
     total = 0
 
     for line in LINES[WIN_LENGTH]:
@@ -47,37 +53,35 @@ def score_lines(owners, player, opponent):
             continue
 
         if opp_count == 0 and my_count < 4:
-            total += points[my_count]
+            total += LINE_WEIGHTS[my_count]
 
         if my_count == 0 and opp_count < 4:
-            total -= points[opp_count]
+            total -= LINE_WEIGHTS[opp_count]
 
     return total
 
 
 def score_sizes(owners, sizes, player, opponent):
-    size_pts = [0, 3, 6]
     total = 0
 
     for r in range(4):
         for c in range(4):
             piece_size = sizes[r, c]
             if owners[r, c] == player:
-                total += size_pts[piece_size]
+                total += SIZE_WEIGHTS[piece_size]
             elif owners[r, c] == opponent:
-                total -= size_pts[piece_size]
+                total -= SIZE_WEIGHTS[piece_size]
 
     return total
 
 
 def score_reserves(reserves, player, opponent):
-    res_pts = [0, 4, 8]
     total = 0
 
     for s in range(3):
         my_res = int(reserves[player, s])
         opp_res = int(reserves[opponent, s])
-        total += res_pts[s] * (my_res - opp_res)
+        total += RESERVE_WEIGHTS[s] * (my_res - opp_res)
 
     return total
 
@@ -91,7 +95,6 @@ def is_vulnerable(piece_size, reserves, other_player):
 
 
 def score_vulnerability(owners, sizes, reserves, player, opponent):
-    vuln_pts = [2, 3, 0]
     total = 0
 
     for r in range(4):
@@ -100,55 +103,52 @@ def score_vulnerability(owners, sizes, reserves, player, opponent):
 
             if owners[r, c] == player:
                 if is_vulnerable(piece_size, reserves, opponent):
-                    total -= vuln_pts[piece_size]
+                    total -= VULNERABILITY_WEIGHTS[piece_size]
 
             elif owners[r, c] == opponent:
                 if is_vulnerable(piece_size, reserves, player):
-                    total += vuln_pts[piece_size]
+                    total += VULNERABILITY_WEIGHTS[piece_size]
 
     return total
 
 
+# Eval fn: evaluating board position from specified player's perspective
 def evaluate_board(board, reserves, player):
     opponent = get_other_player(player)
     owners, sizes = top_view(board)
 
-    s1 = score_lines(owners, player, opponent)
-    s2 = score_sizes(owners, sizes, player, opponent)
-    s3 = score_reserves(reserves, player, opponent)
-    s4 = score_vulnerability(owners, sizes, reserves, player, opponent)
+    line_score = score_lines(owners, player, opponent)
+    size_score = score_sizes(owners, sizes, player, opponent)
+    reserve_score = score_reserves(reserves, player, opponent)
+    vulnerability_score = score_vulnerability(owners, sizes, reserves, player, opponent)
 
-    return s1 + s2 + s3 + s4
+    return line_score + size_score + reserve_score + vulnerability_score
+###
 
 
-# V5: move ordering
-
-MAX_ORDERING_CACHE = 2048 #Keep the optional cache bounded to avoid unbounded memory growth.
+### Move ordering section
+def ordering_score(board, reserves, player, opponent):
+    score = evaluate_board(board, reserves, player)
+    return score
 
 
 def order_moves(board, reserves, player, opponent, evaluate_fn, cache=None):
     """
-    Return all legal moves in best-first order from `player`'s perspective.
+        Return legal moves ordered by tactical priority and heuristic score.
 
-    Priority:
-      1. Moves that win immediately.
-      2. Non-terminal moves (sorted by the evaluation of their successor).
-      3. Moves that immediately lose (uncovering an opponent line etc).
+        Priority:
+            1. Immediate winning moves.
+            2. Non-terminal moves, ordered by heuristic evaluation.
+            3. Moves that immediately give the opponent a win.
 
-    `evaluate_fn` is a callable taking (board, reserves, player, opponent).
-    `cache` is an optional dictionary owned by the caller. Cache keys include the complete state and
-    the identity of the evaluator.
+        Ties preserve the original legal-move order.
+        The board and reserves are not modified.
+"""
 
-    The ordering is deterministic for a fixed state, rule configuration, and evaluator.
-    Ties preserve the framework's original legal-move order.
-
-    The function does not alter the original board or reserves.
-    """
-    #Check for legal players
     if player not in (1, 2) or opponent != 3 - player:
         raise ValueError("player/opponent must be distinct player IDs 1 and 2")
 
-    # The rule flags are fixed for each game. If changing flags during experiments, use a fresh cache.
+    # Rule flags are fixed for each game. Use fresh cache during flag experimentation
     key = (id(evaluate_fn), state_key(board, reserves, player))
     if cache is not None and key in cache:
         return list(cache[key])
@@ -169,8 +169,7 @@ def order_moves(board, reserves, player, opponent, evaluate_fn, cache=None):
 
         scored.append((category, heuristic, move))
 
-    # Python's sort is stable: equal scores keep get_valid_moves() order.
-    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True) #Equal scores keep get_valid_moves() order
     ordered = [move for _, _, move in scored]
 
     #Caching portion
@@ -180,14 +179,10 @@ def order_moves(board, reserves, player, opponent, evaluate_fn, cache=None):
         cache[key] = tuple(ordered)
 
     return ordered
+###
 
 
-
-def ordering_score(board, reserves, player, opponent):
-    score = evaluate_board(board, reserves, player)
-    return score
-
-
+### Student Agent
 @register_agent("student_agent")          # do not change this string
 class StudentAgent(Agent):
     def __init__(self):
@@ -203,8 +198,6 @@ class StudentAgent(Agent):
         self.order_cache = {}
 
 
-
-
     def step(self, board, reserves, player, opponent):
         self.end_time = time.perf_counter() + TIME_LIMIT
         self.timed_out = False
@@ -217,8 +210,8 @@ class StudentAgent(Agent):
         return random_move(board, reserves, player)
 
 
-    # V4: alpha-beta with iterative deepening
-
+    ### Search implementation
+    # Iterative deepening and alpha-beta search
     def iterative_deepening(self, board, reserves, player):
         moves = self.get_moves(board, reserves, player, 0, True)
         if len(moves) == 0:
@@ -340,8 +333,7 @@ class StudentAgent(Agent):
         return beta
 
 
-    # V5: move ordering
-
+    # Legal move generation with selective heuristic ordering
     def get_moves(self, board, reserves, to_move, depth, is_root):
         if is_root or depth >= 2:
             opponent = get_other_player(to_move)

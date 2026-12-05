@@ -7,11 +7,8 @@ from constants import *
 import numpy as np
 import time
 
-import random
 from helpers import LINES, state_key
 
-VERSION = 5
-MAX_DEPTH = 2
 TIME_LIMIT = 1.3
 WIN_VAL = 1000000
 
@@ -26,41 +23,6 @@ def simulate_move(board, reserves, player, move):
     new_board, new_reserves = copy_state(board, reserves)
     execute_move(new_board, new_reserves, player, move)
     return new_board, new_reserves
-
-
-def can_opponent_win(board, reserves, opponent):
-    opp_moves = get_valid_moves(board, reserves, opponent)
-
-    for move in opp_moves:
-        next_b, next_r = simulate_move(board, reserves, opponent, move)
-        if check_winner(next_b, opponent) == opponent:
-            return True
-
-    return False
-
-
-def find_safe_and_winning_moves(board, reserves, player, end_time):
-    opponent = get_other_player(player)
-    all_moves = get_valid_moves(board, reserves, player)
-    safe_list = []
-
-    for move in all_moves:
-        if time.perf_counter() > end_time:
-            break
-
-        next_b, next_r = simulate_move(board, reserves, player, move)
-        winner = check_winner(next_b, player)
-
-        if winner == player:
-            return move, safe_list, all_moves
-
-        if winner == opponent:
-            continue
-
-        if not can_opponent_win(next_b, next_r, opponent):
-            safe_list.append((move, next_b, next_r))
-
-    return None, safe_list, all_moves
 
 
 def score_lines(owners, player, opponent):
@@ -249,136 +211,10 @@ class StudentAgent(Agent):
         self.ply = 2 * self.calls + player - 1
         self.calls += 1
 
-        if VERSION >= 4:
-            chosen = self.iterative_deepening(board, reserves, player)
-            if chosen is not None:
-                return chosen
-            return random_move(board, reserves, player)
-
-
-        win_move, safe_list, all_moves = find_safe_and_winning_moves(board, reserves, player, self.end_time)
-
-        if win_move is not None:
-            return win_move
-
-        if len(all_moves) == 0:
-            return random_move(board, reserves, player)
-
-        if VERSION == 1:
-            if len(safe_list) > 0:
-                chosen = random.choice(safe_list)
-                return chosen[0]
-            return random.choice(all_moves)
-
-        v2_move = self.pick_best_safe_move(safe_list, all_moves, player)
-
-        if VERSION == 2:
-            return v2_move
-
-        v3_move = self.run_minimax(board, reserves, player)
-
-        if self.timed_out or v3_move is None:
-            return v2_move
-
-        return v3_move
-
-
-    def pick_best_safe_move(self, safe_list, all_moves, player):
-        if len(safe_list) == 0:
-            return all_moves[0]
-
-        best_move = safe_list[0][0]
-        best_score = -9999999
-
-        for move, next_b, next_r in safe_list:
-            score = evaluate_board(next_b, next_r, player)
-            if score > best_score:
-                best_score = score
-                best_move = move
-
-        return best_move
-
-
-    def run_minimax(self, board, reserves, player):
-        opponent = get_other_player(player)
-        moves = get_valid_moves(board, reserves, player)
-
-        best_move = None
-        best_score = -9999999
-
-        for move in moves:
-            if time.perf_counter() > self.end_time:
-                self.timed_out = True
-                return None
-
-            next_b, next_r = simulate_move(board, reserves, player, move)
-            score = self.minimax(next_b, next_r, opponent, player, 1, player, self.ply + 1)
-
-            if self.timed_out:
-                return None
-
-            if score > best_score:
-                best_score = score
-                best_move = move
-
-        return best_move
-
-
-    def minimax(self, board, reserves, curr_player, prev_player, depth, my_player, ply):
-        if time.perf_counter() > self.end_time:
-            self.timed_out = True
-            return 0
-
-        winner = check_winner(board, prev_player)
-        if winner != 0:
-            if winner == my_player:
-                return WIN_VAL
-            else:
-                return -WIN_VAL
-
-        if ply >= MAX_PLIES:
-            return 0
-
-        if depth >= MAX_DEPTH:
-            return evaluate_board(board, reserves, my_player)
-
-        moves = get_valid_moves(board, reserves, curr_player)
-        if len(moves) == 0:
-            if curr_player == my_player:
-                return -WIN_VAL
-            else:
-                return WIN_VAL
-
-        next_player = get_other_player(curr_player)
-
-        if curr_player == my_player:
-            best_val = -9999999
-            for move in moves:
-                next_b, next_r = simulate_move(board, reserves, curr_player, move)
-                val = self.minimax(next_b, next_r, next_player, curr_player, depth + 1, my_player, ply + 1)
-
-                if self.timed_out:
-                    return 0
-
-                if val > best_val:
-                    best_val = val
-
-            return best_val
-
-        else:
-            best_val = 9999999
-            for move in moves:
-                next_b, next_r = simulate_move(board, reserves, curr_player, move)
-                val = self.minimax(next_b, next_r, next_player, curr_player, depth + 1, my_player, ply + 1)
-
-                if self.timed_out:
-                    return 0
-
-                if val < best_val:
-                    best_val = val
-
-            return best_val
-
+        chosen = self.iterative_deepening(board, reserves, player)
+        if chosen is not None:
+            return chosen
+        return random_move(board, reserves, player)
 
 
     # V4: alpha-beta with iterative deepening
@@ -400,12 +236,11 @@ class StudentAgent(Agent):
 
             best = move
 
-            if VERSION >= 5:
-                new_order = [best]
-                for m in moves:
-                    if m != best:
-                        new_order.append(m)
-                moves = new_order
+            new_order = [best]
+            for m in moves:
+                if m != best:
+                    new_order.append(m)
+            moves = new_order
 
             if abs(score) >= WIN_VAL - MAX_PLIES:
                 break
@@ -508,9 +343,6 @@ class StudentAgent(Agent):
     # V5: move ordering
 
     def get_moves(self, board, reserves, to_move, depth, is_root):
-        if VERSION < 5:
-            return get_valid_moves(board, reserves, to_move)
-
         if is_root or depth >= 2:
             opponent = get_other_player(to_move)
             return order_moves(board, reserves, to_move, opponent, ordering_score, self.order_cache)

@@ -1,7 +1,11 @@
-- name: "Your full name as it appears on your transcript"
-  mcgill_id: "Your McGill ID"
-  email: "email@mail.mcgill.ca"
+- name: Maria Fernanda Castro Soto
+  mcgill_id: 261117399
+  email: maria.castrosoto@mail.mcgill.ca
 
-- name: "Your full name as it appears on your transcript"
-  mcgill_id: "Your McGill ID"
-  email: "email@mail.mcgill.ca"
+- name: Samuel Kinyua
+  mcgill_id: 261074364
+  email: samuel.kinyua@mail.mcgill.ca
+
+- name: Ansh Sahni
+  mcgill_id: 261180760
+  email: ansh.sahni@mail.mcgill.ca
